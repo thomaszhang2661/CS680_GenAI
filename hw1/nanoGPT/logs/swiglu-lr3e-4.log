@@ -1,0 +1,585 @@
+/home/zhang.jian5/nanoGPT/train.py:198: FutureWarning: `torch.cuda.amp.GradScaler(args...)` is deprecated. Please use `torch.amp.GradScaler('cuda', args...)` instead.
+  scaler = torch.cuda.amp.GradScaler(enabled=(dtype == 'float16'))
+Overriding config with config/train_shakespeare_char.py:
+# train a miniature character-level shakespeare model
+# good for debugging and playing on macbooks and such
+
+out_dir = 'out-shakespeare-char'
+eval_interval = 250 # keep frequent because we'll overfit
+eval_iters = 200
+log_interval = 10 # don't print too too often
+
+# we expect to overfit on this small dataset, so only save when val improves
+always_save_checkpoint = False
+
+wandb_log = False # override via command line if you like
+wandb_project = 'shakespeare-char'
+wandb_run_name = 'mini-gpt'
+
+dataset = 'shakespeare_char'
+gradient_accumulation_steps = 1
+batch_size = 64
+block_size = 256 # context of up to 256 previous characters
+
+# baby GPT model :)
+n_layer = 6
+n_head = 6
+n_embd = 384
+dropout = 0.2
+
+learning_rate = 1e-3 # with baby networks can afford to go a bit higher
+max_iters = 5000
+lr_decay_iters = 5000 # make equal to max_iters usually
+min_lr = 1e-4 # learning_rate / 10 usually
+beta2 = 0.99 # make a bit bigger because number of tokens per iter is small
+
+warmup_iters = 100 # not super necessary potentially
+
+# on macbook also add
+# device = 'cpu'  # run on cpu only
+# compile = False # do not torch compile the model
+
+Overriding: out_dir = out-swiglu-lr3e-4
+Overriding: mlp_type = swiglu
+Overriding: learning_rate = 0.0003
+Overriding: min_lr = 2.9999999999999997e-05
+Overriding: dtype = float16
+tokens per iteration will be: 16,384
+found vocab_size = 65 (inside data/shakespeare_char/meta.pkl)
+Initializing a new model from scratch
+number of parameters: 10.65M
+num decayed parameter tensors: 32, with 10,740,096 parameters
+num non-decayed parameter tensors: 13, with 4,992 parameters
+using fused AdamW: True
+compiling the model... (takes a ~minute)
+step 0: train loss 4.3302, val loss 4.3199
+iter 0: loss 4.3280, time 10066.78ms, mfu -100.00%
+iter 10: loss 3.5490, time 30.78ms, mfu 12.10%
+iter 20: loss 3.2994, time 30.62ms, mfu 12.11%
+iter 30: loss 2.9252, time 30.75ms, mfu 12.11%
+iter 40: loss 2.7017, time 30.79ms, mfu 12.11%
+iter 50: loss 2.6034, time 30.90ms, mfu 12.11%
+iter 60: loss 2.5479, time 30.80ms, mfu 12.10%
+iter 70: loss 2.5160, time 30.68ms, mfu 12.11%
+iter 80: loss 2.4902, time 30.81ms, mfu 12.11%
+iter 90: loss 2.4872, time 30.92ms, mfu 12.10%
+iter 100: loss 2.4761, time 30.80ms, mfu 12.10%
+iter 110: loss 2.4322, time 30.80ms, mfu 12.10%
+iter 120: loss 2.4256, time 30.74ms, mfu 12.10%
+iter 130: loss 2.4154, time 30.66ms, mfu 12.11%
+iter 140: loss 2.4021, time 30.78ms, mfu 12.11%
+iter 150: loss 2.3913, time 30.91ms, mfu 12.10%
+iter 160: loss 2.3898, time 30.96ms, mfu 12.10%
+iter 170: loss 2.3496, time 30.77ms, mfu 12.10%
+iter 180: loss 2.3382, time 30.97ms, mfu 12.09%
+iter 190: loss 2.3214, time 30.79ms, mfu 12.09%
+iter 200: loss 2.2779, time 30.90ms, mfu 12.09%
+iter 210: loss 2.2435, time 30.83ms, mfu 12.09%
+iter 220: loss 2.2243, time 30.70ms, mfu 12.09%
+iter 230: loss 2.1775, time 30.90ms, mfu 12.09%
+iter 240: loss 2.1352, time 30.69ms, mfu 12.10%
+step 250: train loss 2.0500, val loss 2.1323
+saving checkpoint to out-swiglu-lr3e-4
+iter 250: loss 2.1241, time 4877.72ms, mfu 10.89%
+iter 260: loss 2.1111, time 30.79ms, mfu 11.01%
+iter 270: loss 2.0469, time 30.71ms, mfu 11.13%
+iter 280: loss 2.0184, time 30.81ms, mfu 11.22%
+iter 290: loss 2.0135, time 30.69ms, mfu 11.32%
+iter 300: loss 1.9705, time 30.91ms, mfu 11.39%
+iter 310: loss 1.9395, time 30.86ms, mfu 11.46%
+iter 320: loss 1.9182, time 30.91ms, mfu 11.52%
+iter 330: loss 1.8895, time 30.92ms, mfu 11.57%
+iter 340: loss 1.8977, time 30.77ms, mfu 11.62%
+iter 350: loss 1.8213, time 30.84ms, mfu 11.67%
+iter 360: loss 1.8105, time 30.68ms, mfu 11.72%
+iter 370: loss 1.8086, time 30.84ms, mfu 11.75%
+iter 380: loss 1.7946, time 30.82ms, mfu 11.79%
+iter 390: loss 1.7778, time 30.79ms, mfu 11.82%
+iter 400: loss 1.7754, time 30.80ms, mfu 11.85%
+iter 410: loss 1.7682, time 30.90ms, mfu 11.87%
+iter 420: loss 1.7214, time 30.80ms, mfu 11.89%
+iter 430: loss 1.7236, time 30.97ms, mfu 11.91%
+iter 440: loss 1.7180, time 30.96ms, mfu 11.92%
+iter 450: loss 1.7083, time 31.08ms, mfu 11.93%
+iter 460: loss 1.6569, time 30.99ms, mfu 11.94%
+iter 470: loss 1.7090, time 30.80ms, mfu 11.95%
+iter 480: loss 1.6875, time 30.79ms, mfu 11.97%
+iter 490: loss 1.6580, time 30.73ms, mfu 11.98%
+step 500: train loss 1.5527, val loss 1.7425
+saving checkpoint to out-swiglu-lr3e-4
+iter 500: loss 1.6574, time 5028.98ms, mfu 10.79%
+iter 510: loss 1.6566, time 30.86ms, mfu 10.92%
+iter 520: loss 1.6670, time 30.93ms, mfu 11.03%
+iter 530: loss 1.6367, time 30.86ms, mfu 11.14%
+iter 540: loss 1.6287, time 30.83ms, mfu 11.23%
+iter 550: loss 1.6455, time 30.82ms, mfu 11.32%
+iter 560: loss 1.5897, time 30.81ms, mfu 11.40%
+iter 570: loss 1.5904, time 30.84ms, mfu 11.46%
+iter 580: loss 1.5654, time 30.80ms, mfu 11.53%
+iter 590: loss 1.6110, time 30.95ms, mfu 11.58%
+iter 600: loss 1.5577, time 30.82ms, mfu 11.63%
+iter 610: loss 1.5745, time 30.80ms, mfu 11.68%
+iter 620: loss 1.5477, time 30.72ms, mfu 11.72%
+iter 630: loss 1.5767, time 31.04ms, mfu 11.75%
+iter 640: loss 1.5717, time 30.92ms, mfu 11.78%
+iter 650: loss 1.5323, time 30.84ms, mfu 11.81%
+iter 660: loss 1.5568, time 30.71ms, mfu 11.84%
+iter 670: loss 1.5377, time 30.87ms, mfu 11.87%
+iter 680: loss 1.5231, time 30.70ms, mfu 11.89%
+iter 690: loss 1.5222, time 30.86ms, mfu 11.91%
+iter 700: loss 1.5174, time 30.84ms, mfu 11.93%
+iter 710: loss 1.4898, time 30.86ms, mfu 11.94%
+iter 720: loss 1.4976, time 30.84ms, mfu 11.96%
+iter 730: loss 1.4889, time 30.81ms, mfu 11.97%
+iter 740: loss 1.4943, time 30.85ms, mfu 11.98%
+step 750: train loss 1.4016, val loss 1.6234
+saving checkpoint to out-swiglu-lr3e-4
+iter 750: loss 1.4962, time 4866.96ms, mfu 10.79%
+iter 760: loss 1.4883, time 30.78ms, mfu 10.92%
+iter 770: loss 1.4992, time 30.74ms, mfu 11.04%
+iter 780: loss 1.4744, time 30.86ms, mfu 11.15%
+iter 790: loss 1.4724, time 30.94ms, mfu 11.24%
+iter 800: loss 1.4931, time 30.78ms, mfu 11.32%
+iter 810: loss 1.4537, time 30.70ms, mfu 11.40%
+iter 820: loss 1.4340, time 30.93ms, mfu 11.47%
+iter 830: loss 1.4379, time 30.94ms, mfu 11.53%
+iter 840: loss 1.4748, time 30.84ms, mfu 11.58%
+iter 850: loss 1.4504, time 30.91ms, mfu 11.63%
+iter 860: loss 1.4455, time 30.91ms, mfu 11.67%
+iter 870: loss 1.4625, time 30.83ms, mfu 11.71%
+iter 880: loss 1.4204, time 30.84ms, mfu 11.75%
+iter 890: loss 1.4497, time 30.90ms, mfu 11.78%
+iter 900: loss 1.4082, time 30.90ms, mfu 11.81%
+iter 910: loss 1.4020, time 30.95ms, mfu 11.83%
+iter 920: loss 1.4314, time 31.01ms, mfu 11.85%
+iter 930: loss 1.4069, time 31.07ms, mfu 11.86%
+iter 940: loss 1.4231, time 30.98ms, mfu 11.88%
+iter 950: loss 1.4392, time 30.79ms, mfu 11.90%
+iter 960: loss 1.3982, time 30.84ms, mfu 11.92%
+iter 970: loss 1.4282, time 30.93ms, mfu 11.93%
+iter 980: loss 1.4115, time 30.74ms, mfu 11.95%
+iter 990: loss 1.3831, time 30.90ms, mfu 11.96%
+step 1000: train loss 1.3168, val loss 1.5698
+saving checkpoint to out-swiglu-lr3e-4
+iter 1000: loss 1.3993, time 4897.99ms, mfu 10.77%
+iter 1010: loss 1.4047, time 30.84ms, mfu 10.90%
+iter 1020: loss 1.3544, time 30.80ms, mfu 11.02%
+iter 1030: loss 1.3942, time 30.83ms, mfu 11.13%
+iter 1040: loss 1.3872, time 30.96ms, mfu 11.22%
+iter 1050: loss 1.4024, time 31.05ms, mfu 11.30%
+iter 1060: loss 1.3757, time 30.86ms, mfu 11.38%
+iter 1070: loss 1.3856, time 31.03ms, mfu 11.44%
+iter 1080: loss 1.3597, time 30.79ms, mfu 11.51%
+iter 1090: loss 1.3967, time 30.99ms, mfu 11.56%
+iter 1100: loss 1.3892, time 30.87ms, mfu 11.61%
+iter 1110: loss 1.3860, time 30.82ms, mfu 11.66%
+iter 1120: loss 1.3490, time 30.74ms, mfu 11.70%
+iter 1130: loss 1.3894, time 30.92ms, mfu 11.74%
+iter 1140: loss 1.3572, time 30.74ms, mfu 11.78%
+iter 1150: loss 1.4298, time 30.78ms, mfu 11.81%
+iter 1160: loss 1.3983, time 30.93ms, mfu 11.83%
+iter 1170: loss 1.3927, time 31.04ms, mfu 11.85%
+iter 1180: loss 1.3827, time 30.69ms, mfu 11.88%
+iter 1190: loss 1.3828, time 30.89ms, mfu 11.90%
+iter 1200: loss 1.3437, time 30.79ms, mfu 11.92%
+iter 1210: loss 1.3526, time 30.85ms, mfu 11.93%
+iter 1220: loss 1.3454, time 30.94ms, mfu 11.95%
+iter 1230: loss 1.3608, time 30.86ms, mfu 11.96%
+iter 1240: loss 1.3719, time 30.74ms, mfu 11.97%
+step 1250: train loss 1.2614, val loss 1.5361
+saving checkpoint to out-swiglu-lr3e-4
+iter 1250: loss 1.3487, time 4855.57ms, mfu 10.78%
+iter 1260: loss 1.3490, time 30.82ms, mfu 10.92%
+iter 1270: loss 1.3509, time 30.73ms, mfu 11.04%
+iter 1280: loss 1.3291, time 30.90ms, mfu 11.14%
+iter 1290: loss 1.3469, time 31.03ms, mfu 11.23%
+iter 1300: loss 1.3287, time 30.98ms, mfu 11.31%
+iter 1310: loss 1.3605, time 30.98ms, mfu 11.38%
+iter 1320: loss 1.3663, time 30.85ms, mfu 11.45%
+iter 1330: loss 1.3505, time 30.81ms, mfu 11.51%
+iter 1340: loss 1.3038, time 30.79ms, mfu 11.57%
+iter 1350: loss 1.3465, time 30.73ms, mfu 11.63%
+iter 1360: loss 1.3535, time 30.86ms, mfu 11.67%
+iter 1370: loss 1.3087, time 30.81ms, mfu 11.71%
+iter 1380: loss 1.3448, time 31.42ms, mfu 11.73%
+iter 1390: loss 1.3415, time 31.09ms, mfu 11.75%
+iter 1400: loss 1.2974, time 30.90ms, mfu 11.79%
+iter 1410: loss 1.3365, time 31.01ms, mfu 11.81%
+iter 1420: loss 1.3097, time 30.98ms, mfu 11.83%
+iter 1430: loss 1.2866, time 30.87ms, mfu 11.85%
+iter 1440: loss 1.2886, time 30.96ms, mfu 11.87%
+iter 1450: loss 1.3246, time 30.93ms, mfu 11.89%
+iter 1460: loss 1.2818, time 30.89ms, mfu 11.91%
+iter 1470: loss 1.2953, time 30.75ms, mfu 11.93%
+iter 1480: loss 1.3404, time 30.95ms, mfu 11.94%
+iter 1490: loss 1.2855, time 30.98ms, mfu 11.95%
+step 1500: train loss 1.2125, val loss 1.5200
+saving checkpoint to out-swiglu-lr3e-4
+iter 1500: loss 1.2786, time 4912.55ms, mfu 10.76%
+iter 1510: loss 1.2809, time 30.74ms, mfu 10.90%
+iter 1520: loss 1.2899, time 30.95ms, mfu 11.01%
+iter 1530: loss 1.3177, time 30.89ms, mfu 11.12%
+iter 1540: loss 1.3240, time 30.80ms, mfu 11.21%
+iter 1550: loss 1.2921, time 30.75ms, mfu 11.30%
+iter 1560: loss 1.2940, time 30.99ms, mfu 11.38%
+iter 1570: loss 1.2594, time 30.84ms, mfu 11.45%
+iter 1580: loss 1.2737, time 30.84ms, mfu 11.51%
+iter 1590: loss 1.2846, time 30.88ms, mfu 11.57%
+iter 1600: loss 1.2572, time 31.00ms, mfu 11.61%
+iter 1610: loss 1.2892, time 30.86ms, mfu 11.66%
+iter 1620: loss 1.3083, time 30.93ms, mfu 11.70%
+iter 1630: loss 1.2623, time 30.91ms, mfu 11.73%
+iter 1640: loss 1.3011, time 30.89ms, mfu 11.77%
+iter 1650: loss 1.2684, time 30.91ms, mfu 11.79%
+iter 1660: loss 1.2796, time 30.94ms, mfu 11.82%
+iter 1670: loss 1.2808, time 30.98ms, mfu 11.84%
+iter 1680: loss 1.2640, time 31.02ms, mfu 11.86%
+iter 1690: loss 1.2854, time 30.91ms, mfu 11.88%
+iter 1700: loss 1.2487, time 31.01ms, mfu 11.89%
+iter 1710: loss 1.2571, time 30.83ms, mfu 11.91%
+iter 1720: loss 1.2480, time 30.77ms, mfu 11.93%
+iter 1730: loss 1.2802, time 30.82ms, mfu 11.95%
+iter 1740: loss 1.2652, time 30.96ms, mfu 11.96%
+step 1750: train loss 1.1698, val loss 1.5075
+saving checkpoint to out-swiglu-lr3e-4
+iter 1750: loss 1.2603, time 4930.47ms, mfu 10.77%
+iter 1760: loss 1.2641, time 30.85ms, mfu 10.90%
+iter 1770: loss 1.2610, time 30.90ms, mfu 11.01%
+iter 1780: loss 1.2646, time 30.83ms, mfu 11.12%
+iter 1790: loss 1.2893, time 30.94ms, mfu 11.21%
+iter 1800: loss 1.2464, time 31.06ms, mfu 11.29%
+iter 1810: loss 1.2629, time 30.91ms, mfu 11.37%
+iter 1820: loss 1.2178, time 30.86ms, mfu 11.44%
+iter 1830: loss 1.2401, time 30.70ms, mfu 11.51%
+iter 1840: loss 1.2317, time 30.97ms, mfu 11.56%
+iter 1850: loss 1.2585, time 30.80ms, mfu 11.61%
+iter 1860: loss 1.2419, time 30.98ms, mfu 11.66%
+iter 1870: loss 1.2577, time 30.94ms, mfu 11.70%
+iter 1880: loss 1.2211, time 30.89ms, mfu 11.73%
+iter 1890: loss 1.2376, time 30.98ms, mfu 11.76%
+iter 1900: loss 1.2501, time 31.06ms, mfu 11.78%
+iter 1910: loss 1.2383, time 31.12ms, mfu 11.80%
+iter 1920: loss 1.2491, time 30.94ms, mfu 11.83%
+iter 1930: loss 1.2541, time 30.98ms, mfu 11.85%
+iter 1940: loss 1.2379, time 31.04ms, mfu 11.86%
+iter 1950: loss 1.2492, time 30.79ms, mfu 11.89%
+iter 1960: loss 1.2456, time 31.02ms, mfu 11.90%
+iter 1970: loss 1.2341, time 31.12ms, mfu 11.91%
+iter 1980: loss 1.2736, time 30.90ms, mfu 11.92%
+iter 1990: loss 1.1938, time 30.96ms, mfu 11.93%
+step 2000: train loss 1.1326, val loss 1.5075
+iter 2000: loss 1.2785, time 4560.65ms, mfu 10.75%
+iter 2010: loss 1.2379, time 30.94ms, mfu 10.88%
+iter 2020: loss 1.2382, time 30.92ms, mfu 11.00%
+iter 2030: loss 1.2121, time 30.85ms, mfu 11.10%
+iter 2040: loss 1.2250, time 30.83ms, mfu 11.20%
+iter 2050: loss 1.2039, time 30.89ms, mfu 11.29%
+iter 2060: loss 1.2068, time 30.81ms, mfu 11.37%
+iter 2070: loss 1.2151, time 30.86ms, mfu 11.44%
+iter 2080: loss 1.2200, time 31.00ms, mfu 11.50%
+iter 2090: loss 1.1923, time 30.91ms, mfu 11.55%
+iter 2100: loss 1.2323, time 30.87ms, mfu 11.61%
+iter 2110: loss 1.1825, time 30.90ms, mfu 11.65%
+iter 2120: loss 1.1781, time 30.85ms, mfu 11.69%
+iter 2130: loss 1.2262, time 31.13ms, mfu 11.72%
+iter 2140: loss 1.2164, time 30.89ms, mfu 11.75%
+iter 2150: loss 1.1838, time 31.01ms, mfu 11.78%
+iter 2160: loss 1.1927, time 30.80ms, mfu 11.81%
+iter 2170: loss 1.1992, time 31.01ms, mfu 11.83%
+iter 2180: loss 1.2157, time 30.98ms, mfu 11.85%
+iter 2190: loss 1.1995, time 30.86ms, mfu 11.87%
+iter 2200: loss 1.2239, time 30.93ms, mfu 11.89%
+iter 2210: loss 1.2007, time 30.98ms, mfu 11.91%
+iter 2220: loss 1.2015, time 31.06ms, mfu 11.91%
+iter 2230: loss 1.1913, time 30.95ms, mfu 11.93%
+iter 2240: loss 1.2244, time 30.88ms, mfu 11.94%
+step 2250: train loss 1.0978, val loss 1.5063
+saving checkpoint to out-swiglu-lr3e-4
+iter 2250: loss 1.1519, time 4862.14ms, mfu 10.75%
+iter 2260: loss 1.2047, time 30.82ms, mfu 10.89%
+iter 2270: loss 1.2178, time 30.77ms, mfu 11.01%
+iter 2280: loss 1.1823, time 30.90ms, mfu 11.12%
+iter 2290: loss 1.2009, time 30.77ms, mfu 11.21%
+iter 2300: loss 1.2107, time 30.93ms, mfu 11.30%
+iter 2310: loss 1.2155, time 30.90ms, mfu 11.37%
+iter 2320: loss 1.1887, time 30.86ms, mfu 11.44%
+iter 2330: loss 1.2337, time 31.05ms, mfu 11.50%
+iter 2340: loss 1.2023, time 31.05ms, mfu 11.55%
+iter 2350: loss 1.1834, time 30.82ms, mfu 11.60%
+iter 2360: loss 1.1728, time 30.97ms, mfu 11.65%
+iter 2370: loss 1.2395, time 30.90ms, mfu 11.69%
+iter 2380: loss 1.1749, time 31.04ms, mfu 11.72%
+iter 2390: loss 1.1752, time 30.85ms, mfu 11.76%
+iter 2400: loss 1.1879, time 30.74ms, mfu 11.79%
+iter 2410: loss 1.1696, time 30.90ms, mfu 11.82%
+iter 2420: loss 1.2127, time 30.89ms, mfu 11.84%
+iter 2430: loss 1.1950, time 30.97ms, mfu 11.86%
+iter 2440: loss 1.1834, time 31.04ms, mfu 11.88%
+iter 2450: loss 1.1711, time 31.10ms, mfu 11.89%
+iter 2460: loss 1.1757, time 30.91ms, mfu 11.90%
+iter 2470: loss 1.1458, time 31.07ms, mfu 11.91%
+iter 2480: loss 1.2023, time 31.07ms, mfu 11.92%
+iter 2490: loss 1.1986, time 31.01ms, mfu 11.93%
+step 2500: train loss 1.0679, val loss 1.5118
+iter 2500: loss 1.2009, time 4539.14ms, mfu 10.75%
+iter 2510: loss 1.1974, time 30.79ms, mfu 10.88%
+iter 2520: loss 1.1860, time 30.83ms, mfu 11.00%
+iter 2530: loss 1.1762, time 30.70ms, mfu 11.12%
+iter 2540: loss 1.1834, time 30.86ms, mfu 11.21%
+iter 2550: loss 1.1895, time 30.95ms, mfu 11.29%
+iter 2560: loss 1.1622, time 30.96ms, mfu 11.37%
+iter 2570: loss 1.1580, time 30.82ms, mfu 11.44%
+iter 2580: loss 1.1655, time 30.71ms, mfu 11.51%
+iter 2590: loss 1.1400, time 30.91ms, mfu 11.56%
+iter 2600: loss 1.1446, time 30.88ms, mfu 11.61%
+iter 2610: loss 1.1530, time 31.04ms, mfu 11.65%
+iter 2620: loss 1.1353, time 30.94ms, mfu 11.69%
+iter 2630: loss 1.1584, time 30.81ms, mfu 11.73%
+iter 2640: loss 1.1329, time 30.76ms, mfu 11.77%
+iter 2650: loss 1.1617, time 30.92ms, mfu 11.80%
+iter 2660: loss 1.1997, time 31.00ms, mfu 11.82%
+iter 2670: loss 1.1543, time 30.85ms, mfu 11.85%
+iter 2680: loss 1.1425, time 30.87ms, mfu 11.87%
+iter 2690: loss 1.1076, time 31.10ms, mfu 11.88%
+iter 2700: loss 1.1399, time 31.16ms, mfu 11.89%
+iter 2710: loss 1.1348, time 30.99ms, mfu 11.90%
+iter 2720: loss 1.1322, time 30.92ms, mfu 11.92%
+iter 2730: loss 1.1607, time 30.81ms, mfu 11.93%
+iter 2740: loss 1.1322, time 30.97ms, mfu 11.94%
+step 2750: train loss 1.0371, val loss 1.5041
+saving checkpoint to out-swiglu-lr3e-4
+iter 2750: loss 1.1203, time 4867.15ms, mfu 10.76%
+iter 2760: loss 1.1470, time 30.86ms, mfu 10.89%
+iter 2770: loss 1.1585, time 30.69ms, mfu 11.01%
+iter 2780: loss 1.1477, time 30.72ms, mfu 11.13%
+iter 2790: loss 1.1331, time 30.69ms, mfu 11.23%
+iter 2800: loss 1.1540, time 30.79ms, mfu 11.31%
+iter 2810: loss 1.1286, time 30.82ms, mfu 11.39%
+iter 2820: loss 1.1199, time 30.81ms, mfu 11.46%
+iter 2830: loss 1.1593, time 30.97ms, mfu 11.52%
+iter 2840: loss 1.1321, time 31.01ms, mfu 11.57%
+iter 2850: loss 1.1291, time 31.02ms, mfu 11.61%
+iter 2860: loss 1.1054, time 30.95ms, mfu 11.66%
+iter 2870: loss 1.1174, time 30.93ms, mfu 11.70%
+iter 2880: loss 1.1293, time 31.03ms, mfu 11.73%
+iter 2890: loss 1.1413, time 30.80ms, mfu 11.76%
+iter 2900: loss 1.1229, time 30.79ms, mfu 11.80%
+iter 2910: loss 1.1180, time 30.83ms, mfu 11.83%
+iter 2920: loss 1.1307, time 30.84ms, mfu 11.85%
+iter 2930: loss 1.1267, time 30.83ms, mfu 11.88%
+iter 2940: loss 1.1108, time 30.76ms, mfu 11.90%
+iter 2950: loss 1.1122, time 30.75ms, mfu 11.92%
+iter 2960: loss 1.1317, time 30.86ms, mfu 11.94%
+iter 2970: loss 1.1272, time 30.73ms, mfu 11.96%
+iter 2980: loss 1.1257, time 30.87ms, mfu 11.97%
+iter 2990: loss 1.1498, time 30.95ms, mfu 11.97%
+step 3000: train loss 1.0077, val loss 1.5119
+iter 3000: loss 1.0932, time 4515.85ms, mfu 10.78%
+iter 3010: loss 1.1289, time 30.92ms, mfu 10.91%
+iter 3020: loss 1.1273, time 30.71ms, mfu 11.03%
+iter 3030: loss 1.1189, time 30.83ms, mfu 11.14%
+iter 3040: loss 1.1362, time 30.84ms, mfu 11.23%
+iter 3050: loss 1.1069, time 30.73ms, mfu 11.32%
+iter 3060: loss 1.1200, time 30.77ms, mfu 11.40%
+iter 3070: loss 1.1184, time 30.81ms, mfu 11.47%
+iter 3080: loss 1.1064, time 30.83ms, mfu 11.53%
+iter 3090: loss 1.1333, time 30.82ms, mfu 11.59%
+iter 3100: loss 1.1153, time 30.93ms, mfu 11.63%
+iter 3110: loss 1.0874, time 31.00ms, mfu 11.67%
+iter 3120: loss 1.1398, time 31.00ms, mfu 11.71%
+iter 3130: loss 1.0944, time 30.92ms, mfu 11.74%
+iter 3140: loss 1.1370, time 30.99ms, mfu 11.77%
+iter 3150: loss 1.1096, time 31.03ms, mfu 11.79%
+iter 3160: loss 1.1388, time 30.95ms, mfu 11.82%
+iter 3170: loss 1.1433, time 31.09ms, mfu 11.83%
+iter 3180: loss 1.0683, time 30.81ms, mfu 11.86%
+iter 3190: loss 1.1145, time 30.99ms, mfu 11.88%
+iter 3200: loss 1.1218, time 30.97ms, mfu 11.89%
+iter 3210: loss 1.0842, time 30.86ms, mfu 11.91%
+iter 3220: loss 1.1263, time 30.89ms, mfu 11.93%
+iter 3230: loss 1.0928, time 31.10ms, mfu 11.93%
+iter 3240: loss 1.0763, time 31.15ms, mfu 11.93%
+step 3250: train loss 0.9811, val loss 1.5263
+iter 3250: loss 1.0967, time 4532.39ms, mfu 10.75%
+iter 3260: loss 1.0726, time 30.86ms, mfu 10.88%
+iter 3270: loss 1.1280, time 30.84ms, mfu 11.00%
+iter 3280: loss 1.0751, time 31.00ms, mfu 11.10%
+iter 3290: loss 1.1154, time 31.02ms, mfu 11.19%
+iter 3300: loss 1.0798, time 31.00ms, mfu 11.28%
+iter 3310: loss 1.1255, time 31.01ms, mfu 11.35%
+iter 3320: loss 1.0989, time 31.16ms, mfu 11.41%
+iter 3330: loss 1.1117, time 30.94ms, mfu 11.47%
+iter 3340: loss 1.1032, time 30.84ms, mfu 11.54%
+iter 3350: loss 1.0815, time 30.91ms, mfu 11.59%
+iter 3360: loss 1.1168, time 31.03ms, mfu 11.63%
+iter 3370: loss 1.1227, time 30.95ms, mfu 11.67%
+iter 3380: loss 1.1072, time 30.82ms, mfu 11.71%
+iter 3390: loss 1.0883, time 30.94ms, mfu 11.75%
+iter 3400: loss 1.0879, time 31.09ms, mfu 11.77%
+iter 3410: loss 1.0642, time 30.98ms, mfu 11.80%
+iter 3420: loss 1.0856, time 30.80ms, mfu 11.83%
+iter 3430: loss 1.1139, time 30.78ms, mfu 11.85%
+iter 3440: loss 1.0780, time 30.92ms, mfu 11.87%
+iter 3450: loss 1.1078, time 30.96ms, mfu 11.89%
+iter 3460: loss 1.1143, time 30.91ms, mfu 11.91%
+iter 3470: loss 1.0777, time 30.91ms, mfu 11.92%
+iter 3480: loss 1.0728, time 31.12ms, mfu 11.93%
+iter 3490: loss 1.0717, time 30.99ms, mfu 11.94%
+step 3500: train loss 0.9567, val loss 1.5265
+iter 3500: loss 1.1037, time 4545.96ms, mfu 10.75%
+iter 3510: loss 1.0668, time 30.79ms, mfu 10.89%
+iter 3520: loss 1.0814, time 30.72ms, mfu 11.01%
+iter 3530: loss 1.0762, time 30.87ms, mfu 11.12%
+iter 3540: loss 1.0501, time 30.97ms, mfu 11.21%
+iter 3550: loss 1.0934, time 30.93ms, mfu 11.29%
+iter 3560: loss 1.0703, time 30.95ms, mfu 11.37%
+iter 3570: loss 1.0985, time 31.02ms, mfu 11.43%
+iter 3580: loss 1.0918, time 31.06ms, mfu 11.49%
+iter 3590: loss 1.0486, time 30.95ms, mfu 11.54%
+iter 3600: loss 1.0668, time 30.99ms, mfu 11.59%
+iter 3610: loss 1.1007, time 30.91ms, mfu 11.64%
+iter 3620: loss 1.0670, time 30.85ms, mfu 11.68%
+iter 3630: loss 1.0712, time 30.87ms, mfu 11.72%
+iter 3640: loss 1.0674, time 30.94ms, mfu 11.75%
+iter 3650: loss 1.0798, time 30.82ms, mfu 11.79%
+iter 3660: loss 1.0594, time 30.86ms, mfu 11.82%
+iter 3670: loss 1.0851, time 30.98ms, mfu 11.84%
+iter 3680: loss 1.0815, time 30.96ms, mfu 11.86%
+iter 3690: loss 1.0659, time 30.98ms, mfu 11.87%
+iter 3700: loss 1.0597, time 31.00ms, mfu 11.89%
+iter 3710: loss 1.0821, time 30.96ms, mfu 11.90%
+iter 3720: loss 1.0495, time 30.79ms, mfu 11.92%
+iter 3730: loss 1.0351, time 31.09ms, mfu 11.93%
+iter 3740: loss 1.0537, time 30.85ms, mfu 11.94%
+step 3750: train loss 0.9329, val loss 1.5397
+iter 3750: loss 1.0695, time 4552.83ms, mfu 10.76%
+iter 3760: loss 1.0451, time 31.06ms, mfu 10.88%
+iter 3770: loss 1.0757, time 30.81ms, mfu 11.00%
+iter 3780: loss 1.0525, time 30.93ms, mfu 11.11%
+iter 3790: loss 1.0395, time 30.78ms, mfu 11.21%
+iter 3800: loss 1.0801, time 30.89ms, mfu 11.29%
+iter 3810: loss 1.0822, time 30.92ms, mfu 11.37%
+iter 3820: loss 1.0824, time 31.12ms, mfu 11.43%
+iter 3830: loss 1.0497, time 30.84ms, mfu 11.49%
+iter 3840: loss 1.0726, time 30.99ms, mfu 11.55%
+iter 3850: loss 1.0627, time 30.73ms, mfu 11.61%
+iter 3860: loss 1.0494, time 30.87ms, mfu 11.65%
+iter 3870: loss 1.0371, time 30.84ms, mfu 11.69%
+iter 3880: loss 1.0802, time 31.01ms, mfu 11.73%
+iter 3890: loss 1.0688, time 31.05ms, mfu 11.75%
+iter 3900: loss 1.0680, time 30.84ms, mfu 11.79%
+iter 3910: loss 1.0668, time 30.76ms, mfu 11.82%
+iter 3920: loss 1.0614, time 30.90ms, mfu 11.84%
+iter 3930: loss 1.0625, time 30.83ms, mfu 11.87%
+iter 3940: loss 1.0634, time 30.83ms, mfu 11.89%
+iter 3950: loss 1.0420, time 30.99ms, mfu 11.90%
+iter 3960: loss 1.0579, time 31.04ms, mfu 11.91%
+iter 3970: loss 1.0540, time 30.83ms, mfu 11.93%
+iter 3980: loss 1.0749, time 30.75ms, mfu 11.95%
+iter 3990: loss 1.0680, time 30.76ms, mfu 11.97%
+step 4000: train loss 0.9144, val loss 1.5439
+iter 4000: loss 1.0594, time 4525.75ms, mfu 10.78%
+iter 4010: loss 1.0497, time 30.93ms, mfu 10.90%
+iter 4020: loss 1.0410, time 30.85ms, mfu 11.02%
+iter 4030: loss 1.0559, time 30.76ms, mfu 11.13%
+iter 4040: loss 1.0613, time 30.96ms, mfu 11.22%
+iter 4050: loss 1.0614, time 30.75ms, mfu 11.31%
+iter 4060: loss 1.0676, time 30.82ms, mfu 11.39%
+iter 4070: loss 1.0460, time 30.92ms, mfu 11.46%
+iter 4080: loss 1.0467, time 30.87ms, mfu 11.52%
+iter 4090: loss 1.0215, time 30.76ms, mfu 11.58%
+iter 4100: loss 1.0344, time 30.78ms, mfu 11.63%
+iter 4110: loss 1.0496, time 30.98ms, mfu 11.67%
+iter 4120: loss 1.0287, time 30.92ms, mfu 11.71%
+iter 4130: loss 1.0403, time 30.97ms, mfu 11.74%
+iter 4140: loss 1.0598, time 30.96ms, mfu 11.77%
+iter 4150: loss 1.0355, time 30.97ms, mfu 11.80%
+iter 4160: loss 1.0544, time 30.87ms, mfu 11.82%
+iter 4170: loss 1.0377, time 31.02ms, mfu 11.84%
+iter 4180: loss 1.0006, time 30.98ms, mfu 11.86%
+iter 4190: loss 1.0418, time 31.03ms, mfu 11.88%
+iter 4200: loss 1.0202, time 30.73ms, mfu 11.90%
+iter 4210: loss 1.0410, time 30.85ms, mfu 11.92%
+iter 4220: loss 1.0358, time 30.91ms, mfu 11.93%
+iter 4230: loss 1.0476, time 30.95ms, mfu 11.94%
+iter 4240: loss 1.0474, time 30.83ms, mfu 11.96%
+step 4250: train loss 0.8991, val loss 1.5459
+iter 4250: loss 1.0225, time 4523.64ms, mfu 10.77%
+iter 4260: loss 1.0539, time 30.85ms, mfu 10.90%
+iter 4270: loss 1.0300, time 30.96ms, mfu 11.01%
+iter 4280: loss 1.0300, time 31.05ms, mfu 11.11%
+iter 4290: loss 1.0707, time 30.90ms, mfu 11.21%
+iter 4300: loss 1.0486, time 30.94ms, mfu 11.29%
+iter 4310: loss 1.0356, time 30.80ms, mfu 11.37%
+iter 4320: loss 1.0320, time 30.89ms, mfu 11.44%
+iter 4330: loss 1.0515, time 30.98ms, mfu 11.50%
+iter 4340: loss 1.0300, time 30.87ms, mfu 11.56%
+iter 4350: loss 1.0331, time 30.80ms, mfu 11.61%
+iter 4360: loss 1.0351, time 30.84ms, mfu 11.66%
+iter 4370: loss 1.0291, time 31.01ms, mfu 11.69%
+iter 4380: loss 1.0180, time 30.76ms, mfu 11.74%
+iter 4390: loss 1.0408, time 30.91ms, mfu 11.77%
+iter 4400: loss 1.0238, time 30.84ms, mfu 11.80%
+iter 4410: loss 1.0314, time 30.98ms, mfu 11.82%
+iter 4420: loss 1.0464, time 30.86ms, mfu 11.85%
+iter 4430: loss 1.0309, time 30.74ms, mfu 11.87%
+iter 4440: loss 1.0126, time 30.86ms, mfu 11.89%
+iter 4450: loss 1.0008, time 31.06ms, mfu 11.90%
+iter 4460: loss 1.0488, time 30.82ms, mfu 11.92%
+iter 4470: loss 1.0316, time 30.85ms, mfu 11.94%
+iter 4480: loss 1.0072, time 30.96ms, mfu 11.95%
+iter 4490: loss 1.0327, time 31.00ms, mfu 11.96%
+step 4500: train loss 0.8855, val loss 1.5546
+iter 4500: loss 1.0444, time 4544.92ms, mfu 10.77%
+iter 4510: loss 1.0325, time 30.82ms, mfu 10.90%
+iter 4520: loss 1.0398, time 30.87ms, mfu 11.02%
+iter 4530: loss 1.0294, time 30.81ms, mfu 11.13%
+iter 4540: loss 1.0259, time 30.86ms, mfu 11.22%
+iter 4550: loss 1.0290, time 30.95ms, mfu 11.30%
+iter 4560: loss 1.0228, time 30.97ms, mfu 11.37%
+iter 4570: loss 1.0391, time 31.11ms, mfu 11.44%
+iter 4580: loss 1.0452, time 30.88ms, mfu 11.50%
+iter 4590: loss 1.0403, time 30.94ms, mfu 11.55%
+iter 4600: loss 1.0066, time 30.98ms, mfu 11.60%
+iter 4610: loss 1.0159, time 31.00ms, mfu 11.64%
+iter 4620: loss 1.0047, time 31.17ms, mfu 11.67%
+iter 4630: loss 1.0186, time 31.01ms, mfu 11.71%
+iter 4640: loss 1.0085, time 30.76ms, mfu 11.75%
+iter 4650: loss 1.0429, time 30.92ms, mfu 11.78%
+iter 4660: loss 1.0162, time 31.18ms, mfu 11.80%
+iter 4670: loss 1.0265, time 31.02ms, mfu 11.82%
+iter 4680: loss 1.0334, time 31.09ms, mfu 11.83%
+iter 4690: loss 1.0349, time 30.95ms, mfu 11.85%
+iter 4700: loss 1.0323, time 30.84ms, mfu 11.88%
+iter 4710: loss 1.0219, time 30.78ms, mfu 11.90%
+iter 4720: loss 1.0020, time 30.85ms, mfu 11.92%
+iter 4730: loss 1.0378, time 30.73ms, mfu 11.94%
+iter 4740: loss 1.0111, time 30.88ms, mfu 11.95%
+step 4750: train loss 0.8744, val loss 1.5653
+iter 4750: loss 1.0043, time 4560.24ms, mfu 10.76%
+iter 4760: loss 1.0143, time 30.90ms, mfu 10.89%
+iter 4770: loss 1.0228, time 30.89ms, mfu 11.01%
+iter 4780: loss 1.0150, time 30.91ms, mfu 11.11%
+iter 4790: loss 0.9987, time 30.88ms, mfu 11.21%
+iter 4800: loss 1.0229, time 30.72ms, mfu 11.30%
+iter 4810: loss 1.0151, time 30.93ms, mfu 11.38%
+iter 4820: loss 1.0293, time 30.82ms, mfu 11.45%
+iter 4830: loss 1.0011, time 30.83ms, mfu 11.51%
+iter 4840: loss 1.0129, time 31.05ms, mfu 11.56%
+iter 4850: loss 1.0168, time 30.84ms, mfu 11.61%
+iter 4860: loss 1.0364, time 30.96ms, mfu 11.65%
+iter 4870: loss 1.0201, time 30.84ms, mfu 11.70%
+iter 4880: loss 1.0505, time 30.85ms, mfu 11.74%
+iter 4890: loss 1.0240, time 30.76ms, mfu 11.77%
+iter 4900: loss 1.0369, time 30.95ms, mfu 11.80%
+iter 4910: loss 1.0201, time 31.04ms, mfu 11.82%
+iter 4920: loss 1.0199, time 31.07ms, mfu 11.84%
+iter 4930: loss 1.0064, time 30.97ms, mfu 11.86%
+iter 4940: loss 1.0274, time 30.99ms, mfu 11.87%
+iter 4950: loss 1.0054, time 30.94ms, mfu 11.89%
+iter 4960: loss 0.9940, time 30.78ms, mfu 11.91%
+iter 4970: loss 1.0077, time 30.82ms, mfu 11.93%
+iter 4980: loss 1.0206, time 30.92ms, mfu 11.94%
+iter 4990: loss 1.0170, time 30.93ms, mfu 11.95%
+step 5000: train loss 0.8665, val loss 1.5619
+iter 5000: loss 1.0171, time 4549.68ms, mfu 10.77%
