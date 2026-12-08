@@ -3,19 +3,21 @@ module load python/3.13.5
 source /scratch/$USER/hw3/vllm/bin/activate
 export HF_HOME=/scratch/$USER/hw3/hf HF_HUB_OFFLINE=1 HE_DIR=/scratch/$USER/hw3/human-eval
 cd ~/hw3
+# several of my jobs can share one node: a job-specific port (the first batch shared 8000 and the runs got mixed up)
+export PORT=$((8000 + SLURM_JOB_ID % 1000))
 mkdir -p results logs
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
 
 start_server() {  # $1 = log file, the rest = extra vllm arguments
   local log=$1; shift
   nohup vllm serve Qwen/Qwen1.5-MoE-A2.7B-Chat --dtype float16 --gpu-memory-utilization 0.92 \
-      --max-model-len 4096 --max-num-seqs 16 --port 8000 "$@" > "$log" 2>&1 &
+      --max-model-len 4096 --max-num-seqs 16 --port $PORT "$@" > "$log" 2>&1 &
   SERVER_PID=$!
 }
 
 wait_ready() {  # at most 12 minutes (an idle GPU for ~15 min gets the job cancelled)
   for i in $(seq 1 144); do
-    curl --noproxy '*' -sf http://localhost:8000/v1/models > /dev/null && return 0
+    curl --noproxy '*' -sf http://localhost:$PORT/v1/models > /dev/null && return 0
     kill -0 $SERVER_PID 2>/dev/null || return 2
     sleep 5
   done

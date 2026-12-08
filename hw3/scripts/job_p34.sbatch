@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --account=cs6180.202710
 #SBATCH -p sharing
-#SBATCH --gres=gpu:v100-sxm2:1
+#SBATCH --gres=gpu:v100:1
 #SBATCH -c 8
 #SBATCH --mem=64G
 #SBATCH -t 00:50:00

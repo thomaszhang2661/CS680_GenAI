@@ -6,7 +6,9 @@ import time
 import urllib.error
 import urllib.request
 
-URL = "http://localhost:8000/v1/chat/completions"
+import os
+PORT = os.environ.get("PORT", "8000")
+URL = f"http://localhost:{PORT}/v1/chat/completions"
 MODEL = "Qwen/Qwen1.5-MoE-A2.7B-Chat"
 SYSTEM = "You are a precise coding assistant."
 INSTR = ("Complete the following Python function. Reply with the complete function, "
