@@ -18,7 +18,7 @@ INSTR = ("Complete the following Python function. Reply with the complete functi
 _opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
-def chat(user_msg, temperature=0.0, max_tokens=1024, n=1, timeout=1800, retries=3):
+def chat(user_msg, temperature=0.0, max_tokens=1024, n=1, timeout=1800, retries=3, extra=None):
     """One call to /v1/chat/completions. Returns (response dict, latency in seconds)."""
     body = {
         "model": MODEL,
@@ -28,6 +28,7 @@ def chat(user_msg, temperature=0.0, max_tokens=1024, n=1, timeout=1800, retries=
         "max_tokens": max_tokens,
         "n": n,
     }
+    body.update(extra or {})
     data = json.dumps(body).encode()
     last = None
     for _ in range(retries):

@@ -17,6 +17,10 @@ from human_eval.data import read_problems
 
 from lib import INSTR, chat
 
+# RP1=1: send repetition_penalty=1.0 with every request. The model card default (generation_config.json) is 1.05, and
+# vLLM turns speculative decoding off for requests with a repetition penalty, so Problem 5 needs RP1=1.
+EXTRA = {"repetition_penalty": 1.0} if os.environ.get("RP1") == "1" else None
+
 
 def main():
     label = sys.argv[1]
@@ -28,13 +32,13 @@ def main():
     # warm-up, discarded: one full pass over all N prompts, so that every measured level (including c=1) sees the same
     # warm state (compiled shapes, prefix cache). The first version had no full pass and the c=1 point was too low.
     for p in prompts:
-        chat(p, temperature=0.0, max_tokens=max_tokens)
+        chat(p, temperature=0.0, max_tokens=max_tokens, extra=EXTRA)
 
     summary = []
     for c in levels:
         t0 = time.time()
         with ThreadPoolExecutor(c) as ex:
-            outs = list(ex.map(lambda p: chat(p, temperature=0.0, max_tokens=max_tokens), prompts))
+            outs = list(ex.map(lambda p: chat(p, temperature=0.0, max_tokens=max_tokens, extra=EXTRA), prompts))
         wall = time.time() - t0
         toks = [o["usage"]["completion_tokens"] for o, _ in outs]
         lat = [dt for _, dt in outs]
