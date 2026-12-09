@@ -65,7 +65,7 @@ def sweep(label):
     p = f"{R}/p4_{label}.json"
     return L(f"p4_{label}.json") if os.path.exists(p) else None
 
-series = {k: sweep(k) for k in ["base", "ngram5", "ngram3"]}
+series = {k: sweep(k) for k in ["base", "ngram5", "ngram3", "rp1_base", "rp1_ngram5", "rp1_ngram3"]}
 cs = [1, 2, 4, 8, 16]
 out.append("\n## Problem 4 / 5 (aggregate OTPS = total generated tokens / wall time, 32 prompts, max_tokens 512)\n")
 labels = [k for k, v in series.items() if v]
@@ -73,33 +73,45 @@ out.append("| concurrency | " + " | ".join(f"{k} OTPS | {k} per-request OTPS (me
 out.append("|---|" + "---|---|" * len(labels))
 for i, c in enumerate(cs):
     out.append(f"| {c} | " + " | ".join(f"{series[k][i]['otps']:.1f} | {series[k][i]['per_request_otps_median']:.1f}" for k in labels) + " |")
-if series["base"]:
-    out.append("\nspeedup vs baseline (same concurrency): " + "; ".join(
-        f"{k}: " + ", ".join(f"c={c}: {series[k][i]['otps']/series['base'][i]['otps']:.2f}x" for i, c in enumerate(cs))
-        for k in labels if k != "base"))
-    out.append("\nscaling of the baseline: " + ", ".join(
-        f"c={c}: {series['base'][i]['otps']/series['base'][0]['otps']:.2f}x" for i, c in enumerate(cs)))
-plt.figure(figsize=(5.2, 3.4))
-for k in labels:
-    plt.plot(cs, [r["otps"] for r in series[k]], marker="o", label={"base": "baseline"}.get(k, k))
-plt.plot(cs, [series["base"][0]["otps"] * c for c in cs], "k:", lw=1, label="linear scaling")
-plt.xscale("log", base=2); plt.xticks(cs, cs); plt.xlabel("concurrent requests"); plt.ylabel("aggregate OTPS (tokens/s)")
-plt.grid(alpha=.3); plt.legend(fontsize=8); plt.title("Qwen1.5-MoE-A2.7B-Chat on one V100: OTPS vs concurrency", fontsize=9)
+pairs = [("base", ["ngram5", "ngram3"]), ("rp1_base", ["rp1_ngram5", "rp1_ngram3"])]
+for b, specs in pairs:
+    if not series.get(b):
+        continue
+    for k in specs:
+        if series.get(k):
+            out.append(f"\nspeedup {k} vs {b} (same concurrency): " + ", ".join(
+                f"c={c}: {series[k][i]['otps']/series[b][i]['otps']:.2f}x" for i, c in enumerate(cs)))
+    out.append(f"\nscaling of {b}: " + ", ".join(
+        f"c={c}: {series[b][i]['otps']/series[b][0]['otps']:.2f}x" for i, c in enumerate(cs)))
+plt.figure(figsize=(5.4, 3.5))
+for k, lab in [("base", "baseline (server default sampling)"), ("rp1_base", "baseline, repetition_penalty=1.0"),
+               ("rp1_ngram5", "n-gram spec, 5 draft tokens"), ("rp1_ngram3", "n-gram spec, 3 draft tokens")]:
+    if series.get(k):
+        plt.plot(cs, [r["otps"] for r in series[k]], marker="o", label=lab)
+plt.ylim(0, 60); plt.xscale("log", base=2); plt.xticks(cs, cs); plt.xlabel("concurrent requests"); plt.ylabel("aggregate OTPS (tokens/s)")
+plt.grid(alpha=.3); plt.legend(fontsize=7); plt.title("Qwen1.5-MoE-A2.7B-Chat on one V100: OTPS vs concurrency", fontsize=9)
 plt.tight_layout(); plt.savefig(f"{O}/fig_otps.png", dpi=170); plt.close()
 
-# do the speculative runs produce the same text as the baseline? (greedy decoding: they should, up to fp16 noise)
-for k in labels:
-    if k == "base":
-        continue
-    same = tot = 0
-    for c in cs:
-        a = [json.loads(l) for l in open(f"{R}/p4_base_c{c}.jsonl")]
-        b = [json.loads(l) for l in open(f"{R}/p4_{k}_c{c}.jsonl")]
-        same += sum(x["text"] == y["text"] for x, y in zip(a, b)); tot += len(a)
-    out.append(f"\n{k}: identical reply text to the baseline in {same}/{tot} requests")
-    mp = f"{R}/p4_{k}_metrics.txt"
-    if os.path.exists(mp):
-        out.append("\nserver counters (" + k + "):\n```\n" + open(mp).read().strip() + "\n```")
+def counter(text, name):
+    return sum(float(l.rsplit(" ", 1)[1]) for l in text.splitlines() if l.startswith(f"vllm:spec_decode_{name}{{"))
+
+# do the speculative runs produce the same text as their baseline? (greedy decoding: they should, up to fp16 noise)
+for b, specs in pairs:
+    for k in specs:
+        if not (series.get(b) and series.get(k)):
+            continue
+        same = tot = 0
+        for c in cs:
+            a = [json.loads(l) for l in open(f"{R}/p4_{b}_c{c}.jsonl")]
+            d = [json.loads(l) for l in open(f"{R}/p4_{k}_c{c}.jsonl")]
+            same += sum(x["text"] == y["text"] for x, y in zip(a, d)); tot += len(a)
+        out.append(f"\n{k}: reply text identical to {b} in {same}/{tot} requests")
+        mp = f"{R}/p4_{k}_metrics.txt"
+        if os.path.exists(mp):
+            t = open(mp).read()
+            nd, nt, na = counter(t, "num_drafts_total"), counter(t, "num_draft_tokens_total"), counter(t, "num_accepted_tokens_total")
+            out.append(f"server counters {k}: drafts={nd:.0f}, draft tokens={nt:.0f}, accepted={na:.0f}"
+                       + (f", acceptance rate={na/nt:.2f}, mean accepted per draft={na/nd:.2f}" if nt else ""))
 
 # reply length / failure statistics for Problem 1
 raw = [json.loads(l) for l in open(f"{R}/p1_raw.jsonl")]

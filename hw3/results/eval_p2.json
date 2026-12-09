@@ -1,0 +1,41 @@
+[
+ {
+  "name": "p2_T0.2",
+  "problems": 50,
+  "samples_per_problem": 5.0,
+  "harness": {
+   "pass@1": 0.648,
+   "pass@5": 0.72
+  },
+  "pass@1": 0.648,
+  "se_binomial": 0.06754198694145738,
+  "se_across_problems": 0.06453855041597942,
+  "mean_distinct_completions": 1.98
+ },
+ {
+  "name": "p2_T0.5",
+  "problems": 50,
+  "samples_per_problem": 5.0,
+  "harness": {
+   "pass@1": 0.62,
+   "pass@5": 0.7
+  },
+  "pass@1": 0.62,
+  "se_binomial": 0.06864400920692205,
+  "se_across_problems": 0.06420630015498352,
+  "mean_distinct_completions": 2.78
+ },
+ {
+  "name": "p2_T0.8",
+  "problems": 50,
+  "samples_per_problem": 5.0,
+  "harness": {
+   "pass@1": 0.64,
+   "pass@5": 0.78
+  },
+  "pass@1": 0.64,
+  "se_binomial": 0.06788225099390856,
+  "se_across_problems": 0.05993193418115152,
+  "mean_distinct_completions": 3.36
+ }
+]

@@ -1,0 +1,5 @@
+[1;36m(EngineCore_DP0 pid=3326391)[0;0m INFO 12-08 13:39:55 [gpu_model_runner.py:2653] Model loading took 26.6741 GiB and 9.477633 seconds
+[1;36m(EngineCore_DP0 pid=3326391)[0;0m INFO 12-08 13:40:20 [gpu_worker.py:298] Available KV cache memory: 2.19 GiB
+[1;36m(EngineCore_DP0 pid=3326391)[0;0m INFO 12-08 13:40:20 [kv_cache_utils.py:1087] GPU KV cache size: 11,952 tokens
+[1;36m(EngineCore_DP0 pid=3326391)[0;0m INFO 12-08 13:40:20 [kv_cache_utils.py:1091] Maximum concurrency for 4,096 tokens per request: 2.92x
+[1;36m(EngineCore_DP0 pid=3326391)[0;0m INFO 12-08 13:40:22 [core.py:210] init engine (profile, create kv cache, warmup model) took 26.85 seconds

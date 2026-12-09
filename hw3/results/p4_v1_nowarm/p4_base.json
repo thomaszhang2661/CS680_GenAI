@@ -1,0 +1,57 @@
+[
+ {
+  "label": "base",
+  "concurrency": 1,
+  "requests": 32,
+  "max_tokens": 512,
+  "wall_s": 207.44393634796143,
+  "total_tokens": 3705,
+  "otps": 17.860247280428208,
+  "per_request_otps_median": 17.041466259121677,
+  "latency_median_s": 6.312423825263977
+ },
+ {
+  "label": "base",
+  "concurrency": 2,
+  "requests": 32,
+  "max_tokens": 512,
+  "wall_s": 158.60864853858948,
+  "total_tokens": 3898,
+  "otps": 24.576213440540204,
+  "per_request_otps_median": 12.156650406978592,
+  "latency_median_s": 9.354341745376587
+ },
+ {
+  "label": "base",
+  "concurrency": 4,
+  "requests": 32,
+  "max_tokens": 512,
+  "wall_s": 139.97946500778198,
+  "total_tokens": 3860,
+  "otps": 27.57547330092602,
+  "per_request_otps_median": 7.2041764253101,
+  "latency_median_s": 16.5132178068161
+ },
+ {
+  "label": "base",
+  "concurrency": 8,
+  "requests": 32,
+  "max_tokens": 512,
+  "wall_s": 124.1481192111969,
+  "total_tokens": 3797,
+  "otps": 30.584434336380582,
+  "per_request_otps_median": 3.9091528798378805,
+  "latency_median_s": 28.168790221214294
+ },
+ {
+  "label": "base",
+  "concurrency": 16,
+  "requests": 32,
+  "max_tokens": 512,
+  "wall_s": 116.88363432884216,
+  "total_tokens": 3766,
+  "otps": 32.220079582781274,
+  "per_request_otps_median": 2.5167884287605053,
+  "latency_median_s": 43.08546757698059
+ }
+]

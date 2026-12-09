@@ -1,0 +1,26 @@
+[
+ {
+  "name": "p1_full164_T0",
+  "problems": 164,
+  "samples_per_problem": 1.0,
+  "harness": {
+   "pass@1": 0.4878048780487805
+  },
+  "pass@1": 0.4878048780487805,
+  "se_binomial": 0.03903182558554253,
+  "se_across_problems": 0.03915137203878029,
+  "mean_distinct_completions": 1.0
+ },
+ {
+  "name": "p1_first50_T0",
+  "problems": 50,
+  "samples_per_problem": 1.0,
+  "harness": {
+   "pass@1": 0.64
+  },
+  "pass@1": 0.64,
+  "se_binomial": 0.06788225099390856,
+  "se_across_problems": 0.06857142857142857,
+  "mean_distinct_completions": 1.0
+ }
+]

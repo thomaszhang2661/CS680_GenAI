@@ -1,0 +1,75 @@
+{
+ "temperature": 0.0,
+ "max_tokens": 256,
+ "repeats": 7,
+ "cold_first": {
+  "i": 0,
+  "cold": true,
+  "time_s": 10.89476,
+  "tokens": 166,
+  "otps": 15.236682588694014
+ },
+ "median_otps": 31.26068701197548,
+ "median_time_s": 5.310184,
+ "median_tokens": 166,
+ "min_otps": 24.680653163078457,
+ "max_otps": 31.753804717926744,
+ "rows": [
+  {
+   "i": 0,
+   "cold": true,
+   "time_s": 10.89476,
+   "tokens": 166,
+   "otps": 15.236682588694014
+  },
+  {
+   "i": 1,
+   "cold": false,
+   "time_s": 6.725916,
+   "tokens": 166,
+   "otps": 24.680653163078457
+  },
+  {
+   "i": 2,
+   "cold": false,
+   "time_s": 5.269162,
+   "tokens": 166,
+   "otps": 31.504060797523405
+  },
+  {
+   "i": 3,
+   "cold": false,
+   "time_s": 5.310184,
+   "tokens": 166,
+   "otps": 31.26068701197548
+  },
+  {
+   "i": 4,
+   "cold": false,
+   "time_s": 5.425228,
+   "tokens": 166,
+   "otps": 30.597792387711632
+  },
+  {
+   "i": 5,
+   "cold": false,
+   "time_s": 5.268533,
+   "tokens": 166,
+   "otps": 31.507822006619303
+  },
+  {
+   "i": 6,
+   "cold": false,
+   "time_s": 5.329858,
+   "tokens": 166,
+   "otps": 31.14529505288884
+  },
+  {
+   "i": 7,
+   "cold": false,
+   "time_s": 5.22772,
+   "tokens": 166,
+   "otps": 31.753804717926744
+  }
+ ]
+}
