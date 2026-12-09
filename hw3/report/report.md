@@ -31,7 +31,7 @@ All requests go to `/v1/chat/completions` (system prompt "You are a precise codi
 
 Same `subset50.jsonl` for every temperature. T = 0.2, 0.5, 0.8: `n = 5` samples per problem from one request with the `n` parameter. T = 0: one sample, reused from the first 50 problems of Problem 1 (same prompt, greedy). Error bars: SE $\approx$ √(p(1−p)/50).
 
-| T | samples/problem | pass@1 | SE | pass@5 | SE | distinct completions per problem (of 5) |
+| T | n | pass@1 | SE | pass@5 | SE | distinct completions per problem |
 |---|---|---|---|---|---|---|
 | 0.0 | 1 | 64.0 % | 6.8 | n/a | – | 1 |
 | 0.2 | 5 | 64.8 % | 6.8 | 72.0 % | 6.3 | 1.98 |
@@ -90,6 +90,8 @@ Method: the first 32 HumanEval prompts, `temperature=0`, `max_tokens=512`, `c` r
 **Idea: n-gram (prompt-lookup) speculative decoding**, because the V100 has no FP8 and a draft model would not fit next to the 26.7 GiB of weights. vLLM flag: `--speculative-config '{"method":"ngram","num_speculative_tokens":K,"prompt_lookup_max":4,"prompt_lookup_min":2}'` with K = 5 and K = 3. Code answers copy the signature and docstring from the prompt, which is the case n-gram lookup is good at. Same prompts, `max_tokens`, concurrency, warm-up and greedy decoding as Problem 4.
 
 **First attempt: no effect, and the reason (a failed experiment).** My first run gave 0.99-1.03× at every concurrency, exactly like the baseline. The server counters (`/metrics`, `vllm:spec_decode_num_drafts_total`) were **0**: speculation had never run. The cause is the default sampling configuration: vLLM disables speculative decoding for any request with a repetition penalty, and Qwen's `generation_config.json` applies `repetition_penalty = 1.05` by default (Section 0, item 2). I fixed it by sending `repetition_penalty = 1.0` with every request, **for both the baseline and the speculative runs**, so the comparison is like for like. The baseline barely changes by this (c = 1: 29.7 → 29.2 tok/s).
+
+\newpage
 
 **Result** (aggregate OTPS in tokens/s; speed-up in brackets is relative to the baseline at the same concurrency):
 
