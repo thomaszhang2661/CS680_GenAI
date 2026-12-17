@@ -10,7 +10,7 @@
 \title{Faster than FP8 Without FP4 Hardware:\\4-bit KV-Cache Decoding on Hopper GPUs}
 \author{Jian Zhang \quad Taha Oguzhan Ucar \quad Bohan Li\\[2pt]
 Northeastern University \\ CS6180 Advanced Topics in AI, final project report\\[2pt]
-Code: \url{https://github.com/thomaszhang2661/kv4-hopper}\\ Paper: \url{https://arxiv.org/abs/2611.30027}}
+Code: \url{https://github.com/thomaszhang2661/kv4-hopper}}
 \date{December 2026}
 \begin{document}
 \maketitle
@@ -47,7 +47,7 @@ The kernels stall on instruction issue, not on memory. The budget also made pred
 \item \textbf{Write-time layout.} Because we control the cache format, the cache-write kernel permutes each row so that every thread's fragment is contiguous: one 128-bit load per row, no bank conflicts, no shuffles.
 \item \textbf{C1/C2 formats.} Every E2M1 value is exactly an E4M3 value, so 4-bit codes can feed FP8 tensor cores. NVFP4's block scale lies along the summed dimension, so C1 (K) and C2 (K and V) regroup it to one scale per 32-dimension wgmma step.
 \end{enumerate}
-None of these parts is new on its own (the full paper sets them against FlashAttention-3, Marlin, FOSCAR, BitDecoding and FServe); what we contribute is the budget test with its advance predictions, and the combination applied to E2M1/INT4 decode attention on Hopper.
+None of these parts is new on its own (similar techniques appear in FlashAttention-3, Marlin, FOSCAR, BitDecoding and FServe); what we contribute is the budget test with its advance predictions, and the combination applied to E2M1/INT4 decode attention on Hopper.
 
 \paragraph{Step 3: vLLM integration and accuracy.}
 A plugin runs the kernel inside vLLM with an accuracy recipe: NVFP4, K mean removal, Hadamard rotation of K, four BF16 sink tokens, and layer 0 in BF16. The kernel is also proposed to FlashInfer (issue \#10098, PR \#10152) and to vLLM (RFC \#70766).
@@ -78,5 +78,5 @@ The instruction-issue budget, not the 4-bit format, limits 4-bit KV decoding on 
 \item Scope: head dimension 128 with 4 or 8 query heads per KV head, one GPU type, random prompts; MLA, head dimension 256, tensor parallelism and Blackwell are not covered. The budget is a necessary condition: it predicts the direction, not the time.
 \end{itemize}
 
-\paragraph{More detail.} The full paper (arXiv:2611.30027, 44 pages) has the complete tables, ablations, per-GPU predictions and accuracy ladders; code, scripts and result files are in the repository above.
+\paragraph{More detail.} Complete tables, ablations, per-GPU predictions, scripts and result files are in the code repository above.
 \end{document}
