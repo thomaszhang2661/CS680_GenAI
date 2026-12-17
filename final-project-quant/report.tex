@@ -1,0 +1,82 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\setlist{itemsep=2pt,topsep=4pt}
+\title{Faster than FP8 Without FP4 Hardware:\\4-bit KV-Cache Decoding on Hopper GPUs}
+\author{Jian Zhang \quad Taha Oguzhan Ucar \quad Bohan Li\\[2pt]
+Northeastern University \\ CS6180 Advanced Topics in AI, final project report\\[2pt]
+Code: \url{https://github.com/thomaszhang2661/kv4-hopper}\\ Paper: \url{https://arxiv.org/abs/2611.30027}}
+\date{December 2026}
+\begin{document}
+\maketitle
+
+\section{Problem}
+Decoding one token of an LLM reads the whole KV cache and does little arithmetic per byte, so decode attention is limited by memory bandwidth. A 4-bit cache reads 72 bytes per 128-value row against FP8's 128, so it could be up to $1.78\times$ faster than FP8. But Hopper GPUs (H100, H200), which remain a large part of the deployed fleet, have no FP4 hardware: 4-bit values must be unpacked in software inside the kernel. In practice the 4-bit KV paths that vLLM ships on Hopper are \emph{slower} than FP8. At batch 32 and 16K context on an H200, FlashInfer's NVFP4 decode kernel takes 0.669~ms, against 0.495~ms for BF16 and 0.255~ms for the FP8 kernel XQA, and reaches only 10--19\% of peak memory bandwidth (FP8 reaches 88\%).
+
+\textbf{Question:} is this a property of the 4-bit format, or of the kernels? Can a 4-bit cache decode faster than FP8 on Hopper?
+
+\section{Approach}
+\paragraph{Step 1: diagnosis, the instruction-issue budget.}
+An H200 can issue about 33 trillion thread instructions per second but reads 4.8~TB/s, so a kernel running at full bandwidth can spend only about \textbf{7 instructions per byte}. We counted the instructions that the existing kernels actually execute with NVBit (a binary instrumentation tool):
+
+\begin{center}\small
+\begin{tabular}{lrrl}
+\toprule
+Kernel (H200, batch 32, 16K) & Instr./byte & Bandwidth & Verdict\\\midrule
+vLLM UltraQuant (Triton) & 42.3 & 8\% & about 6$\times$ budget\\
+Our first Triton kernel & 20.7 & 17\% & over budget\\
+FlashInfer NVFP4 & 14.7 & 19\% & about 2$\times$ budget\\
+BitDecoding INT4 & 6.8 & 25\% & within budget, but serialized and waiting\\
+XQA FP8 (reference) & 3.9 & 88\% & within budget\\
+\textbf{Ours, NVFP4} & \textbf{6.4} & \textbf{67\%} & within budget\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The kernels stall on instruction issue, not on memory. The budget also made predictions that we wrote down before the runs: the same FlashInfer NVFP4 kernel should be slower than FP8 on H100 and A100 (budgets about 10 and 12.5, kernel needs 14.7) and faster where the budget is larger (RTX A5000). The H100, A100 and A5000 directions all held; L40S was measured before the predictions were written, so it is not a test.
+
+\paragraph{Step 2: a Hopper-native kernel designed to stay within the budget.}
+\begin{enumerate}
+\item \textbf{Overlap.} A TMA producer warp streams K and V into shared memory while two compute warpgroups decode and multiply, so loading, decoding and the matrix multiplies no longer wait on each other.
+\item \textbf{Operand swap, decoded values straight from registers.} We compute $S^\top = K q^\top$ and $O^\top = V^\top P^\top$ so that the decoded K and $V^\top$ are wgmma's register operand and never return to shared memory; the query heads go in the small N dimension, so no softmax work is spent on padding rows.
+\item \textbf{Write-time layout.} Because we control the cache format, the cache-write kernel permutes each row so that every thread's fragment is contiguous: one 128-bit load per row, no bank conflicts, no shuffles.
+\item \textbf{C1/C2 formats.} Every E2M1 value is exactly an E4M3 value, so 4-bit codes can feed FP8 tensor cores. NVFP4's block scale lies along the summed dimension, so C1 (K) and C2 (K and V) regroup it to one scale per 32-dimension wgmma step.
+\end{enumerate}
+None of these parts is new on its own (the full paper sets them against FlashAttention-3, Marlin, FOSCAR, BitDecoding and FServe); what we contribute is the budget test with its advance predictions, and the combination applied to E2M1/INT4 decode attention on Hopper.
+
+\paragraph{Step 3: vLLM integration and accuracy.}
+A plugin runs the kernel inside vLLM with an accuracy recipe: NVFP4, K mean removal, Hadamard rotation of K, four BF16 sink tokens, and layer 0 in BF16. The kernel is also proposed to FlashInfer (issue \#10098, PR \#10152) and to vLLM (RFC \#70766).
+
+\section{Main results (all on H200 unless noted)}
+\begin{center}\small
+\begin{tabular}{p{2.1in}p{2.5in}p{1.5in}}
+\toprule
+Measurement & Result & vs.\\\midrule
+Decode kernel, NVFP4, 11 shapes & 1.10--1.48$\times$ faster & fastest FP8 kernel (XQA or FA4)\\
+Decode kernel, C1 / C2 formats & 1.15--1.70$\times$ / 1.22--1.76$\times$ & fastest FP8 kernel\\
+Ablation at 32$\times$16K & 2.76$\times$ in total & FlashInfer NVFP4\\
+vLLM decode step, Llama-3.1-8B & 1.12--1.64$\times$ faster (batch $\ge$ 8); level at batch 1 & FlashInfer FP8\\
+vLLM cache capacity & 1.63$\times$ the tokens & FP8\\
+Sustained rate, Qwen3-32B & $\ge$ 1.20$\times$ (preregistered, 3 seeds) & FP8\\
+Accuracy, 7 models (7B--32B) & losses above $\sim$3.5 points excluded & BF16 KV\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Conclusion}
+The instruction-issue budget, not the 4-bit format, limits 4-bit KV decoding on Hopper. A kernel designed within the budget is 1.10--1.48$\times$ faster than the fastest FP8 kernels we tested, and C2 raises this to 1.22--1.76$\times$. Lessons for low-bit kernels: count instructions per byte against the GPU's budget first; write the cache layout so decoded values feed the tensor cores from registers; keep loading apart from compute; and log which kernel a baseline actually resolved to.
+
+\section{Limitations}
+\begin{itemize}
+\item The speed gains are for decode-dominated serving. Prefill with our cache is slightly slower (time to first token 1.5--6\% longer), and the sustained-rate gain is established only for Qwen3-32B; on Llama-3.1-8B and Qwen2.5-72B it is not established.
+\item At 120K context on Llama-3.1-8B the 4-bit cache loses 15 points against BF16 KV (vLLM's default FP8 path loses 13).
+\item Scope: head dimension 128 with 4 or 8 query heads per KV head, one GPU type, random prompts; MLA, head dimension 256, tensor parallelism and Blackwell are not covered. The budget is a necessary condition: it predicts the direction, not the time.
+\end{itemize}
+
+\paragraph{More detail.} The full paper (arXiv:2611.30027, 44 pages) has the complete tables, ablations, per-GPU predictions and accuracy ladders; code, scripts and result files are in the repository above.
+\end{document}
